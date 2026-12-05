@@ -22,7 +22,7 @@ body{margin:0;background:var(--fondo);color:var(--texto);font-family:var(--retro
   background-image:radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 70% 80%,#fff6 50%,transparent 51%),
   radial-gradient(1px 1px at 40% 60%,#fff5 50%,transparent 51%),radial-gradient(1.5px 1.5px at 85% 15%,#ffd6ec88 50%,transparent 51%);
   background-size:230px 230px,310px 310px,170px 170px,410px 410px;overflow-x:hidden}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
   background:repeating-linear-gradient(to bottom,#0000 0 2px,#0003 2px 3px);mix-blend-mode:multiply}
 button{font-family:var(--pixel);cursor:pointer}
 ::selection{background:var(--rosa);color:#000}
@@ -219,7 +219,10 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
 .bajar{animation:none}
 .hueco,.hueco.lleno{cursor:default;transition:none}
 .hueco{min-height:0;min-width:0;overflow:hidden;contain:size layout paint}
-.hueco.lleno img,.hueco.lleno video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.hueco.lleno img,.hueco.lleno video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.fotos{align-items:start}
+.hueco.lleno{aspect-ratio:var(--prop,9/16)}
+.hueco.lleno img{image-rendering:auto;-webkit-backface-visibility:hidden;transform:translateZ(0)}
 @media (hover:none){.hueco.lleno{cursor:default}}
 /* si un nivel tiene fotos impares, la última va centrada con el mismo tamaño */
 @media (max-width:600px){.fotos:not(.portada)>.marco:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 5px);justify-self:center}}
@@ -818,6 +821,20 @@ function crearHueco(id) {
   });
   return marco;
 }
+// el marco toma la proporción real de la foto (se mide una vez y se recuerda), así se ve entera sin recortes
+const proporciones = JSON.parse(localStorage.getItem("prop_fotos") || "{}");
+function claveFoto(src) { return src.length + ":" + src.slice(-40); }
+function ponerProporcion(h, src, esVideo) {
+  const k = claveFoto(src);
+  if (proporciones[k]) { h.style.setProperty("--prop", proporciones[k]); return; }
+  const fijar = (w, a) => {
+    if (!w || !a) return;
+    proporciones[k] = `${w}/${a}`; h.style.setProperty("--prop", proporciones[k]);
+    try { localStorage.setItem("prop_fotos", JSON.stringify(proporciones)); } catch {}
+  };
+  if (esVideo) { const v = h.querySelector("video"); v.addEventListener("loadedmetadata", () => fijar(v.videoWidth, v.videoHeight), {once: true}); }
+  else { const im = h.querySelector("img"); im.decode().then(() => fijar(im.naturalWidth, im.naturalHeight)).catch(() => {}); }
+}
 function pintarHueco(h) {
   const id = h.dataset.id;
   if (fotos[id]) {
@@ -828,8 +845,9 @@ function pintarHueco(h) {
     h.querySelector('[data-a="cambiar"]').onclick = () => { destino = h; selector.click(); };
     h.querySelector('[data-a="quitar"]').onclick = () => { delete fotos[id]; dbPut(id, null); pintarHueco(h); };
     if (esVideo) { const v = h.querySelector("video"); urlVideo(fotos[id]).then(u => { v.src = u; }); vistaVideos.observe(v); }
+    ponerProporcion(h, fotos[id], esVideo);
   } else {
-    h.classList.remove("lleno");
+    h.classList.remove("lleno"); h.style.removeProperty("--prop");
     h.innerHTML = `<span class="mas">+</span><span>AÑADIR FOTO O VÍDEO</span><span style="color:#6f6290">clic o arrastra</span>`;
   }
 }
