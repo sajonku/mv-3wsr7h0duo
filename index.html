@@ -161,8 +161,9 @@ footer{text-align:center;font-family:var(--pixel);font-size:8px;color:#6f6290;ma
 #lightbox.abierto{display:flex}
 #lightbox img,#lightbox video{max-width:90vw;max-height:88vh;border:5px solid #fff;box-shadow:10px 10px 0 var(--rosa)}
 
-.flores-movil{display:block;width:100%;max-width:520px;height:auto;aspect-ratio:5/3;margin:26px auto 0;pointer-events:none;contain:size layout paint;
-  filter:drop-shadow(0 0 3px #ff5fa255)}
+.flores-movil{display:block;width:100%;max-width:520px;height:min(calc(60vw - 12px),312px);margin:26px auto 0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,#2a1238 0,#140d22 55%,#0b0915 100%);border:3px solid #ff5fa244;
+  box-shadow:6px 6px 0 #000,inset 0 0 30px #000c,0 0 18px #ff5fa222;overflow:hidden}
 .flor-celda{aspect-ratio:4/5;background:radial-gradient(circle at 50% 45%,#2a123866,#0b0915 70%);border:3px dashed #ff5fa255;
   box-shadow:0 0 12px #ff5fa244;overflow:hidden}
 .flor-celda canvas{display:block;width:100%;height:100%}
@@ -218,10 +219,11 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
 /* nada cambia de tamaño ni se desplaza al deslizar */
 .bajar{animation:none}
 .hueco,.hueco.lleno{cursor:default;transition:none}
-.hueco{min-height:0;min-width:0;overflow:hidden;contain:size layout paint}
+.hueco{min-height:0;min-width:0;overflow:hidden}
 .hueco.lleno img,.hueco.lleno video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .fotos{align-items:start}
-.hueco.lleno{aspect-ratio:var(--prop,9/16)}
+.hueco.lleno,.portada .hueco.lleno{aspect-ratio:auto;display:block;height:auto}
+.hueco.lleno::before{content:"";display:block;width:100%;padding-top:var(--alto,177.78%)}
 .hueco.lleno img{image-rendering:auto;-webkit-backface-visibility:hidden;transform:translateZ(0)}
 @media (hover:none){.hueco.lleno{cursor:default}}
 /* si un nivel tiene fotos impares, la última va centrada con el mismo tamaño */
@@ -554,8 +556,8 @@ function florIntro() {
 }
 
 class LienzoASCII {
-  constructor(canvas, construir, {vel = .25, inclin = .18, celda = [8, 13], margen = .9, columnas = 0, negrita = true, tinte = [.75, .45], saturar = 1, contorno = 0, fondo = 0} = {}) {
-    Object.assign(this, {canvas, construir, vel, inclin, cw: celda[0], ch: celda[1], margen, columnas, negrita, tinte, saturar, contorno, fondo});
+  constructor(canvas, construir, {vel = .25, inclin = .18, celda = [8, 13], margen = .9, columnas = 0, negrita = true, tinte = [.75, .45], saturar = 1, contorno = 0, fondo = 0, subir = 0} = {}) {
+    Object.assign(this, {canvas, construir, vel, inclin, cw: celda[0], ch: celda[1], margen, columnas, negrita, tinte, saturar, contorno, fondo, subir});
     this.ctx = canvas.getContext("2d");
     this.colores = new Map();
     this.redimensionar();
@@ -591,7 +593,7 @@ class LienzoASCII {
       const x1 = x0 * cy + z0 * sy, z1 = -x0 * sy + z0 * cy;
       const y2 = y0 * cx - z1 * sx, z2 = y0 * sx + z1 * cx;
       const f = D / (D - z2);
-      const col = ((w / 2 + x1 * f * k) / cw) | 0, fil = ((h / 2 - y2 * f * k) / ch) | 0;
+      const col = ((w / 2 + x1 * f * k) / cw) | 0, fil = ((h / 2 - this.subir * k - y2 * f * k) / ch) | 0;
       if (col < 0 || col >= cols || fil < 0 || fil >= filas) continue;
       const idx = fil * cols + col;
       if (z2 > z[idx]) { z[idx] = z2; gana[idx] = i; }
@@ -822,15 +824,17 @@ function crearHueco(id) {
   return marco;
 }
 // el marco toma la proporción real de la foto (se mide una vez y se recuerda), así se ve entera sin recortes
-const proporciones = JSON.parse(localStorage.getItem("prop_fotos") || "{}");
+// alto (en % del ancho) de las fotos que ya vienen dentro de la página: así nada cambia de tamaño al cargar
+window.ALTOS_INICIALES = window.ALTOS_INICIALES || {"336223:Rj5mwOT6U6W0uEXLQsF9aKKQFVoyaj8qiigD/9k=":"133.333%","179443:ChjuOJCY96PMBHHJoPNCAc8VI0KORRTx92ikM//Z":"75.000%","218282:PphOAAn3P8BPuTHQAAAMjYfSfNnfghzZzmhcdm4=":"177.340%","173583:5GKTpRRSYEbOQevFRO3fNFFK40N3H2oooqLjSP/Z":"177.665%","233359:KKAJkkJHHfp+NOz5jBvxoooGhwXI60UUVNyrH//Z":"177.665%","1015250:57LPQ9FPucyz7mRKMAFvZZzNvnNzwnM2g5ueE/A=":"177.340%","321243:qwonm4ODu2npRRUsCHz9jMFXjPpRRRRYlvU//9k=":"177.665%","385043:hEU+x+APxpEPAXsKKKskeckYPP1o3N7UUUBc/9k=":"133.333%","400031:7p9ScUUVDbLskSSCwlcu4gcn+INjNFFFMmx//9k=":"177.665%","220651:vQ//AFqKKze5otiGWM7huVwcD7uMUUUU0jNs/9k=":"177.665%","178015:Dp0oorYxJlHf1qaNcqDnPPeiimImV1xRRRQB/9k=":"177.665%","1662754:NxoGT2n8K+rwCUL1/ArsBEbJCiaNdsuXARggBw==":"177.340%","248187:ooqWBnXMmep6VlzsWbA5oorNgMCDHIFFFFSUj//Z":"177.665%","167531:pz9KYsjYG3JPXK9s0UUwYxxvORg++7GaKKKQH//Z":"177.665%","321679:nP4YrKQRM+WYDJzRRSaAldULemKKKKpbGb3P/9k=":"177.665%"};
+const proporciones = Object.assign({}, window.ALTOS_INICIALES || {}, JSON.parse(localStorage.getItem("alto_fotos") || "{}"));
 function claveFoto(src) { return src.length + ":" + src.slice(-40); }
 function ponerProporcion(h, src, esVideo) {
   const k = claveFoto(src);
-  if (proporciones[k]) { h.style.setProperty("--prop", proporciones[k]); return; }
+  if (proporciones[k]) { h.style.setProperty("--alto", proporciones[k]); return; }
   const fijar = (w, a) => {
     if (!w || !a) return;
-    proporciones[k] = `${w}/${a}`; h.style.setProperty("--prop", proporciones[k]);
-    try { localStorage.setItem("prop_fotos", JSON.stringify(proporciones)); } catch {}
+    proporciones[k] = (a / w * 100).toFixed(3) + "%"; h.style.setProperty("--alto", proporciones[k]);
+    try { localStorage.setItem("alto_fotos", JSON.stringify(proporciones)); } catch {}
   };
   if (esVideo) { const v = h.querySelector("video"); v.addEventListener("loadedmetadata", () => fijar(v.videoWidth, v.videoHeight), {once: true}); }
   else { const im = h.querySelector("img"); im.decode().then(() => fijar(im.naturalWidth, im.naturalHeight)).catch(() => {}); }
@@ -847,7 +851,7 @@ function pintarHueco(h) {
     if (esVideo) { const v = h.querySelector("video"); urlVideo(fotos[id]).then(u => { v.src = u; }); vistaVideos.observe(v); }
     ponerProporcion(h, fotos[id], esVideo);
   } else {
-    h.classList.remove("lleno"); h.style.removeProperty("--prop");
+    h.classList.remove("lleno"); h.style.removeProperty("--alto");
     h.innerHTML = `<span class="mas">+</span><span>AÑADIR FOTO O VÍDEO</span><span style="color:#6f6290">clic o arrastra</span>`;
   }
 }
@@ -1041,7 +1045,8 @@ document.getElementById("sonido").addEventListener("click", () => { estado.sonid
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Coronas de flores ASCII entre los bloques de fotos (solo se dibujan las que se ven)
 const coronas = [...document.querySelectorAll(".flores-movil")].map((cv, s) =>
-  new LienzoASCII(cv, () => corona(0, s), {vel: s % 2 ? -.35 : .35, inclin: .42, celda: [6, 10], margen: 1.75}));
+  new LienzoASCII(cv, () => corona(0, s), {vel: s % 2 ? -.35 : .35, inclin: .42, celda: [6, 10], margen: 2, subir: .27,
+    fondo: .38, contorno: .07, saturar: 1.3, tinte: [.6, .65]}));
 const coronasVisibles = new Set();
 const vistaCoronas = new IntersectionObserver(es => es.forEach(e => {
   const c = coronas.find(x => x.canvas === e.target);
