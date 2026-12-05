@@ -172,19 +172,22 @@ footer{text-align:center;font-family:var(--pixel);font-size:8px;color:#6f6290;ma
 .flor-marco.ancha .flor-celda{flex:none;aspect-ratio:6/5}
 @media (max-width:860px){
   :root{--lado:0px}
-  .lateral{width:46vw;z-index:0}
+  .lateral{display:none}
   #toasts{right:12px}
-  .lateral{opacity:.6}
-  .flores-movil{display:block;width:100%;height:170px;margin:34px 0 -40px;pointer-events:none;
+  .flores-movil{display:block;width:100%;height:150px;margin:26px 0 0;pointer-events:none;
     filter:drop-shadow(0 0 5px #ff5fa288) drop-shadow(0 0 12px #ff5fa244)}
 }
 @media (max-width:600px){
   body{font-size:20px}
-  #hud{gap:8px 10px;padding:7px 8px;font-size:8px}
-  #hud .xp{width:70px}
+  #hud{gap:8px;padding:8px 8px;font-size:8px;flex-wrap:nowrap;justify-content:space-between}
+  #hud .vidas,#guardar{display:none}
+  #hud .xp{width:56px;flex:none}
   #hud button{font-size:8px;padding:5px 6px}
+  #toasts{left:10px;right:10px;bottom:12px;align-items:center}
+  .toast{font-size:8px;padding:8px 10px}
   main{padding:0 10px 60px}
   section{margin-top:46px}
+  section.hero{margin-top:14px;padding-top:12px}
   .nivel{padding:18px 12px 20px;box-shadow:5px 5px 0 #000}
   .fotos,.fotos.grande{grid-template-columns:repeat(2,1fr);gap:10px}
   .fotos.portada{grid-template-columns:1fr}
@@ -665,8 +668,12 @@ function pintarHUD() {
 function toast(html) {
   const t = document.createElement("div");
   t.className = "toast"; t.innerHTML = html;
-  document.getElementById("toasts").appendChild(t);
-  setTimeout(() => t.remove(), 3200);
+  const caja = document.getElementById("toasts");
+  caja.appendChild(t);
+  // en el móvil solo se ven 2 avisos a la vez, para no tapar la pantalla
+  const max = innerWidth <= 600 ? 2 : 4;
+  while (caja.children.length > max) caja.firstChild.remove();
+  setTimeout(() => t.remove(), innerWidth <= 600 ? 2400 : 3200);
 }
 function sumar(n, x, y) {
   const antes = Math.floor(estado.puntos / XP_NIVEL);
@@ -785,7 +792,7 @@ function ponerFlor(cont) {
   const nombre = ORDEN_RAMOS[ramosPuestos++ % ORDEN_RAMOS.length];
   const c = new LienzoASCII(marco.querySelector("canvas"), alto => ramoPython(nombre, alto, ancha ? 1 : 1.32),
     {vel: Math.random() < .5 ? .35 : -.35, inclin: .2, margen: 1, columnas: ancha ? 56 : 38,
-     tinte: [.55, .7], saturar: 1.4, contorno: .07, fondo: .42});
+     tinte: [.55, .7], saturar: 1.4, contorno: .07, fondo: .3});
   coronas.push(c); vistaCoronas.observe(c.canvas);
 }
 function crearHueco(id) {
