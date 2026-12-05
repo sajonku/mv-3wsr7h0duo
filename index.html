@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ashley · La aventura de mi vida</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,7 +208,16 @@ footer{text-align:center;font-family:var(--pixel);font-size:8px;color:#6f6290;ma
   .hueco.lleno .acciones{display:none}
   .hueco:hover{transform:none}
 }
-html{-webkit-text-size-adjust:100%} button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* ---------- página fija en el móvil: sin zoom, sin desplazamiento lateral, sin rebotes ---------- */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior:none}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+html,body,main,section,.nivel,#intro{touch-action:pan-y}
+#intro{overscroll-behavior:contain}
+*{-webkit-tap-highlight-color:transparent}
+img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:none}
+#lightbox{touch-action:none}
+#hud{padding-top:max(8px,env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
 }
@@ -1048,7 +1057,18 @@ function bucle(t) {
   requestAnimationFrame(bucle);
 }
 let espera;
-addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(() => { flores.forEach(f => f.redimensionar()); coronas.forEach(c => c.redimensionar()); intro.redimensionar(); }, 200); });
+// Bloqueo de zoom en móvil (iOS ignora user-scalable=no): pellizco, gestos y doble toque
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+document.addEventListener("touchmove", e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, {passive: false});
+let ultimoToque = 0;
+document.addEventListener("touchend", e => {
+  const ahora = Date.now();
+  if (ahora - ultimoToque < 300 && !e.target.closest("[contenteditable],button,a,input,.corazon,.hueco,.item")) e.preventDefault();
+  ultimoToque = ahora;
+}, {passive: false});
+// en el móvil la barra del navegador cambia la altura al hacer scroll: solo se redibuja si cambia el ancho
+let anchoPrevio = innerWidth;
+addEventListener("resize", () => { if (innerWidth === anchoPrevio && matchMedia("(hover:none)").matches) return; anchoPrevio = innerWidth; clearTimeout(espera); espera = setTimeout(() => { flores.forEach(f => f.redimensionar()); coronas.forEach(c => c.redimensionar()); intro.redimensionar(); }, 200); });
 
 function empezar() {
   if (empezado) return;
