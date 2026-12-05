@@ -161,7 +161,8 @@ footer{text-align:center;font-family:var(--pixel);font-size:8px;color:#6f6290;ma
 #lightbox.abierto{display:flex}
 #lightbox img,#lightbox video{max-width:90vw;max-height:88vh;border:5px solid #fff;box-shadow:10px 10px 0 var(--rosa)}
 
-.flores-movil{display:none}
+.flores-movil{display:block;width:100%;max-width:520px;height:150px;margin:26px auto 0;pointer-events:none;contain:strict;
+  filter:drop-shadow(0 0 5px #ff5fa288) drop-shadow(0 0 12px #ff5fa244)}
 .flor-celda{aspect-ratio:4/5;background:radial-gradient(circle at 50% 45%,#2a123866,#0b0915 70%);border:3px dashed #ff5fa255;
   box-shadow:0 0 12px #ff5fa244;overflow:hidden}
 .flor-celda canvas{display:block;width:100%;height:100%}
@@ -172,8 +173,6 @@ footer{text-align:center;font-family:var(--pixel);font-size:8px;color:#6f6290;ma
   :root{--lado:0px}
   .lateral{display:none}
   #toasts{right:12px}
-  .flores-movil{display:block;width:100%;height:150px;margin:26px 0 0;pointer-events:none;
-    filter:drop-shadow(0 0 5px #ff5fa288) drop-shadow(0 0 12px #ff5fa244)}
 }
 @media (max-width:600px){
   body{font-size:20px}
@@ -271,6 +270,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <div class="bajar">▼ DESLIZA PARA EMPEZAR ▼</div>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <!-- ================= NIVELES ================= -->
   <section class="nivel" data-nivel="1">
@@ -280,6 +280,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <div class="fotos" data-grupo="n1" data-n="2"></div>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <section class="nivel" data-nivel="2">
     <span class="etiqueta">NIVEL 2</span>
@@ -288,6 +289,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <div class="fotos" data-grupo="n2" data-n="3"></div>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <section class="nivel" data-nivel="3">
     <span class="etiqueta">NIVEL 3</span>
@@ -296,6 +298,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <div class="fotos" data-grupo="n3" data-n="3"></div>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <section class="nivel" data-nivel="4">
     <span class="etiqueta">NIVEL 4</span>
@@ -304,6 +307,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <div class="fotos" data-grupo="n4" data-n="3"></div>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <section class="nivel" data-nivel="5">
     <span class="etiqueta">NOSOTROS</span>
@@ -313,6 +317,7 @@ img,video,canvas{max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:non
     <button class="anadir" data-anadir="n5">+ AÑADIR HUECO</button>
   </section>
 
+  <canvas class="flores-movil" aria-hidden="true"></canvas>
 
   <!-- ================= INVENTARIO ================= -->
   <section class="nivel" data-nivel="6">
@@ -1016,16 +1021,25 @@ document.getElementById("sonido").addEventListener("click", () => { estado.sonid
    ARRANQUE Y ANIMACIÓN DE LAS FLORES
    ===================================================================== */
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Coronas de flores ASCII entre los bloques de fotos (solo se dibujan las que se ven)
+const coronas = [...document.querySelectorAll(".flores-movil")].map((cv, s) =>
+  new LienzoASCII(cv, () => corona(0, s), {vel: s % 2 ? -.35 : .35, inclin: .42, celda: [6, 10], margen: 1.75}));
+const coronasVisibles = new Set();
+const vistaCoronas = new IntersectionObserver(es => es.forEach(e => {
+  const c = coronas.find(x => x.canvas === e.target);
+  e.isIntersecting ? coronasVisibles.add(c) : coronasVisibles.delete(c);
+}), {rootMargin: "100px 0px"});
+coronas.forEach(c => vistaCoronas.observe(c.canvas));
 const intro = new LienzoASCII(document.getElementById("introFlor"), florIntro, {vel: .5, inclin: .35, celda: [6, 10], margen: 1.05});
 let ultimo = 0, angulo = 0;
 function bucle(t) {
   if (t - ultimo > 33) {
     const dt = Math.min(.1, (t - ultimo) / 1000); ultimo = t;
     if (!reducido) angulo += dt;
-    intro.dibujar(angulo * intro.vel);
+    if (!empezado) intro.dibujar(angulo * intro.vel);
+    else if (!document.hidden) for (const c of coronasVisibles) { if (!c.listo) c.redimensionar(); c.dibujar(angulo * c.vel); }
   }
-  // la flor solo se anima en la pantalla de entrada; después el bucle se para
-  if (!empezado) requestAnimationFrame(bucle);
+  requestAnimationFrame(bucle);
 }
 let espera;
 // Bloqueo de zoom en móvil (iOS ignora user-scalable=no): pellizco, gestos y doble toque
@@ -1039,7 +1053,7 @@ document.addEventListener("touchend", e => {
 }, {passive: false});
 // en el móvil la barra del navegador cambia la altura al hacer scroll: solo se redibuja si cambia el ancho
 let anchoPrevio = innerWidth;
-addEventListener("resize", () => { if (innerWidth === anchoPrevio && matchMedia("(hover:none)").matches) return; anchoPrevio = innerWidth; clearTimeout(espera); espera = setTimeout(() => { if (!empezado) intro.redimensionar(); }, 200); });
+addEventListener("resize", () => { if (innerWidth === anchoPrevio && matchMedia("(hover:none)").matches) return; anchoPrevio = innerWidth; clearTimeout(espera); espera = setTimeout(() => { if (!empezado) intro.redimensionar(); coronas.forEach(c => c.redimensionar()); }, 200); });
 
 function empezar() {
   if (empezado) return;
